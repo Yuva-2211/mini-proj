@@ -1,0 +1,6 @@
+smart_touch.db
+smart_touch.db-shm
+smart_touch.db-wal
+__pycache__/
+*.py[cod]
+.DS_Store

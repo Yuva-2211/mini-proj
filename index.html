@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f8f7" />
+    <title>Smart Touch — movement practice</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="rail" aria-label="Main navigation">
+        <a class="brand" href="#home" aria-label="Smart Touch home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><circle cx="15" cy="17" r="9" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/><circle cx="15" cy="17" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M22.5 9.5c3.1 1.8 4.8 5.2 4.4 8.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="23" cy="8.5" r="2" fill="#d7eee0"/></svg></span><span class="brand-wordmark"><span>smart</span><b>touch</b></span></a>
+        <div class="rail-label">WORKSPACE</div>
+        <button class="nav-item active" data-view="home"><span class="nav-icon">◫</span>Overview</button>
+        <button class="nav-item" data-view="history"><span class="nav-icon">◷</span>Sessions</button>
+        <button class="nav-item" data-view="about"><span class="nav-icon">ⓘ</span>About</button>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar"><span class="eyebrow">OPEN RESEARCH · MOTOR COORDINATION</span><div class="top-actions"><span class="local-pill"><i></i> Saved on this device</span></div></header>
+
+        <section class="view active" id="home-view">
+          <div class="hero-row">
+            <div><p class="eyebrow muted">A GENTLE CHECK-IN</p><h1>Move at your<br /><em>own pace.</em></h1><p class="hero-copy">A short touchscreen spiral helps you notice how movement changes over time. There’s no score to pass and no rush.</p></div>
+            <div class="hero-art" aria-hidden="true"><div class="art-ring r1"></div><div class="art-ring r2"></div><div class="art-dot"></div><div class="art-stroke"></div><span class="art-label">small steps<br />make patterns</span></div>
+          </div>
+
+          <div class="notice"><span class="notice-icon">i</span><div><strong>This is a research prototype, not a medical test.</strong><p>It cannot diagnose or rule out any condition. If symptoms appear suddenly, seek urgent medical care.</p></div><button class="notice-close" aria-label="Dismiss notice">×</button></div>
+
+          <div class="section-heading"><div><p class="eyebrow muted">TODAY’S SESSION</p><h2>Choose a movement</h2></div><span class="duration-chip">One self-paced spiral</span></div>
+          <div class="task-grid">
+            <button class="task-card featured" data-task="spiral"><span class="task-number">01</span><span class="task-graphic spiral-graphic" aria-hidden="true">◎</span><span class="task-title">Follow the spiral</span><span class="task-desc">Trace a gentle spiral in one smooth motion.</span><span class="task-meta">MODEL PREDICTION TASK <b>↗</b></span></button>
+          </div>
+          <div class="footer-note"><span>✳</span><p>Use the same device and hand when comparing sessions. Touchscreens vary in size and sensitivity.</p></div>
+
+          <section class="model-performance" aria-labelledby="performance-title">
+            <div class="performance-head"><div><p class="eyebrow muted">TRANSPARENT MODEL EVALUATION</p><h2 id="performance-title">How the models performed</h2><p>Participant-level cross-validation · static spiral task · <span id="participant-count">40</span> people</p></div><span class="duration-chip">Research benchmark</span></div>
+            <div class="performance-warning"><strong>Read this before interpreting a score.</strong><span>The ensemble specificity was only 33.3% in held-out participants. It matched many healthy participants to the Parkinson’s cohort. This is not ready for diagnosis or screening decisions.</span></div>
+            <div class="performance-grid" id="model-results"></div>
+            <div class="open-research-links"><a href="training_report.md" target="_blank" rel="noreferrer">Evaluation report ↗</a><a href="train_models.py" target="_blank" rel="noreferrer">Training code ↗</a><a href="https://doi.org/10.24432/C5HW3N" target="_blank" rel="noreferrer">Source dataset ↗</a></div>
+            <p class="performance-footnote">Numbers are internal estimates from one small graphics-tablet dataset. CNN and LSTM are exploratory and had 0% specificity in this evaluation. They have not been validated on smartphone touchscreens.</p>
+          </section>
+
+          <section class="team-section" aria-labelledby="team-title">
+            <div class="performance-head"><div><p class="eyebrow muted">SMART TOUCH PROJECT</p><h2 id="team-title">Team members</h2></div></div>
+            <div class="team-table-wrap"><table class="team-table"><thead><tr><th scope="col">S. No.</th><th scope="col">Name</th><th scope="col">Register number</th></tr></thead><tbody>
+              <tr><td>1</td><td>K Shanendra_Chowdary</td><td>TU6241104111035</td></tr>
+              <tr><td>2</td><td>V Sai Hemmanth</td><td>TU6241104111075</td></tr>
+              <tr><td>3</td><td>D Yuva Shanakar Narayana</td><td>TU6241104111091</td></tr>
+            </tbody></table></div>
+          </section>
+        </section>
+
+        <section class="view" id="activity-view">
+          <div class="activity-head"><button class="back-button" id="back-home">← <span>Back</span></button><div class="activity-progress"><span id="step-label">SPIRAL TASK · MODEL INPUT</span><div class="progress-track"><i id="progress-bar"></i></div></div><button class="quiet-button" id="skip-task">Skip</button></div>
+          <div class="activity-content"><p class="eyebrow muted" id="task-kicker">TAKE YOUR TIME</p><h1 id="task-heading">Follow the spiral</h1><p class="activity-instruction" id="task-instruction">Trace from the center outwards. Go at a pace that feels comfortable.</p>
+            <div class="canvas-wrap" id="canvas-wrap"><canvas id="task-canvas" aria-label="Touch drawing area"></canvas><div class="canvas-hint" id="canvas-hint"><span>↗</span><span>Start here</span></div></div>
+            <div class="activity-controls"><div class="hand-select"><span>HAND USED</span><button class="hand-option active" data-hand="Right">Right</button><button class="hand-option" data-hand="Left">Left</button></div><button class="primary-button" id="begin-button">Begin activity <span>→</span></button></div>
+            <p class="activity-footnote">Your drawing is processed on this device. Only session summaries are saved locally; touch paths are not uploaded.</p>
+          </div>
+        </section>
+
+        <section class="view" id="result-view">
+          <div class="result-top"><div><p class="eyebrow muted">SESSION COMPLETE</p><h1>Thank you for<br /><em>showing up.</em></h1></div><span class="result-date" id="result-date"></span></div>
+          <div class="result-layout"><div class="result-main"><div class="summary-card"><div class="summary-head"><div><span class="mini-label">MOVEMENT OBSERVATION</span><h2 id="observation-title">Session recorded</h2></div><span class="quality-badge" id="quality-badge">GOOD DATA</span></div><p id="observation-copy">Your session gives you a point of comparison for future check-ins.</p><div class="metrics-grid" id="metrics-grid"></div></div>
+              <div class="model-card caution"><div class="model-heading"><span class="model-icon">✳</span><div><span class="mini-label">PREDICTION · RESEARCH MODEL</span><h3 id="model-title">Predicted group</h3></div></div><div class="model-score-row"><span id="model-label">Complete a spiral trace</span><span class="model-percent" id="model-percent">—</span></div><div class="score-track"><i id="model-bar"></i></div><p id="model-disclaimer">The result compares a spiral trace with a small research dataset. It is not a diagnosis or personal health risk, and has not been validated on smartphone touchscreens.</p><button class="spiral-prediction-link" id="spiral-prediction-link" type="button" hidden>Run spiral prediction <span>→</span></button></div>
+            </div><aside class="result-side"><div class="next-card"><span class="mini-label">A NOTE FOR NEXT TIME</span><h3>Consistency makes comparisons more useful.</h3><p>Try the same task, with the same hand and device, whenever you check in.</p><button class="text-button" id="save-note">Save session locally <span>↗</span></button></div><div class="urgent-card"><span>⚕</span><p><strong>Sudden weakness, trouble speaking, facial drooping or loss of balance?</strong><br />Call emergency services now. Don’t wait for an app result.</p></div></aside></div>
+          <section class="result-explanation" aria-labelledby="explanation-title"><div class="explanation-heading"><div><span class="mini-label">HOW TO READ THE RESULT</span><h2 id="explanation-title">Why this cohort match?</h2></div></div><p id="prediction-reason" class="explanation-copy"></p><div id="model-votes" class="model-votes"></div><div class="feature-context-wrap"><h3>Movement feature context</h3><p>Values are compared with medians from the training participants. The groups overlap; these measurements are context, not proof of a condition.</p><div id="feature-context" class="feature-context"></div></div><h3 class="trace-section-title">Spiral examples</h3><p class="trace-note">One illustrative record from each research group is shown beside your drawing. Individual example traces do not define either group.</p><div class="trace-comparison"><figure><div class="trace-image" id="trace-healthy" role="img" aria-label="Illustrative healthy control spiral from the research dataset"></div><figcaption>Healthy-control example<small>Training dataset</small></figcaption></figure><figure><div class="trace-image" id="trace-parkinson" role="img" aria-label="Illustrative Parkinson cohort spiral from the research dataset"></div><figcaption>Parkinson’s-cohort example<small>Training dataset</small></figcaption></figure><figure><div class="trace-image user-trace" id="trace-user" role="img" aria-label="Your spiral trace"></div><figcaption>Your input<small>Current session only</small></figcaption></figure></div><p class="trace-attribution">Research examples: UCI Improved Spiral Test dataset 358 (Kursun, 2013; CC BY 4.0).</p></section>
+          <div class="result-actions"><button class="primary-button" id="new-session">Start another session <span>→</span></button><button class="secondary-button" id="view-sessions">View past sessions</button></div>
+        </section>
+
+        <section class="view" id="history-view"><div class="section-heading history-heading"><div><p class="eyebrow muted">YOUR DEVICE ONLY</p><h1>Past sessions</h1><p class="hero-copy">Session summaries stay on this device. Local app mode saves them in SQLite.</p></div><button class="secondary-button" id="history-start">New session</button></div><div id="history-list" class="history-list"></div><div class="empty-state" id="empty-state"><div class="empty-mark">◷</div><h3>No sessions yet</h3><p>Complete a short activity to start your personal timeline.</p><button class="primary-button" id="empty-start">Try an activity <span>→</span></button></div><p class="history-disclaimer">This timeline is for personal observation only. It is not a clinical record.</p></section>
+
+        <section class="view" id="about-view">
+          <div class="about-intro"><p class="eyebrow muted">PROJECT REFERENCE</p><h1>About <em>SMART TOUCH</em></h1><p class="hero-copy">A mobile touchscreen prototype for observing hand movement through a guided spiral task.</p></div>
+          <div class="about-grid">
+            <article class="about-card"><span class="mini-label">PROJECT AIM</span><h2>Make a research spiral task easier to access.</h2><p>SMART TOUCH uses a phone or tablet screen for a guided spiral trace. It records touch timing and position, then summarizes movement features such as duration, path length and speed variation for comparison with the research model.</p></article>
+            <article class="about-card about-model"><span class="mini-label">WHAT THE MODEL PREDICTS</span><h2>Similarity to a research cohort.</h2><p>For spiral traces, five models—Logistic Regression, Random Forest, SVM, CNN and LSTM—are averaged into an experimental estimate of whether a trace resembles the Parkinson’s or healthy-control examples in the training dataset.</p><p class="about-caution">This is not a diagnosis or a general motor-coordination score. Held-out specificity was only 33.3%, and the model has not been validated on phone touchscreens.</p></article>
+            <article class="about-card"><span class="mini-label">DATA & EVALUATION</span><h2>Small research sample. Clear limits.</h2><p>Training uses static spiral traces from 40 graphics-tablet participants: 25 with Parkinson’s disease and 15 healthy controls. Results use five-fold participant-level cross-validation. The sample is too small to establish clinical performance.</p><a href="training_report.md" target="_blank" rel="noreferrer" class="about-link">Read model evaluation ↗</a></article>
+            <article class="about-card guide-card"><span class="mini-label">PROJECT GUIDE</span><h2 id="guide-name">Dr. S. Mohammed Imran</h2><p>Faculty project guide</p></article>
+          </div>
+          <p class="about-disclaimer">SMART TOUCH is an educational research prototype. It cannot diagnose or rule out a medical condition and must not delay professional care. Sudden neurological symptoms require immediate medical attention.</p>
+        </section>
+      </main>
+    </div>
+    <script src="model-data.js?v=20261129b"></script>
+    <script src="app.js?v=20261129b"></script>
+  </body>
+</html>

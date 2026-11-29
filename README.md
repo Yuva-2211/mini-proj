@@ -1,6 +1,6 @@
 # SMART TOUCH
 
-A small, responsive touchscreen prototype for a guided spiral task. It processes pointer paths in the browser, runs the trained research comparison model, and stores session summaries in a SQLite database on this device.
+A small, responsive touchscreen prototype for a guided spiral task. It derives movement features in the browser, sends a normalized spiral sample to the Python model server, and stores session summaries locally.
 
 ## Open the app
 
@@ -22,7 +22,7 @@ Render mode keeps session summaries in each visitor's browser and disables the s
 
 - Spiral tracing: trajectory features and the research ensemble are available for this task.
 
-In local app mode, session summaries are stored in `smart_touch.db`. Touch coordinates and drawings are not stored in SQLite or uploaded. Direct-file and Render modes use browser-local storage; browser data from a different origin does not migrate automatically. Remove `smart_touch.db` to erase local database history.
+The browser sends derived movement features and a normalized 32-point spiral sample to the app server for scoring. Raw touch events are not retained. In local app mode, session summaries are stored in `smart_touch.db`; Render mode stores them in each visitor's browser. Remove `smart_touch.db` to erase local database history.
 
 ## Training data and models
 

@@ -41,7 +41,7 @@ def cohort_reference(samples):
             summaries[name]={"min":min(values),"q1":quantile(values,.25),"median":medians[name],"q3":quantile(values,.75),"max":max(values)}
         scales={name:max(summaries[name]["q3"]-summaries[name]["q1"],1e-6) for name in FEATURES}
         exemplar=min(records,key=lambda row:sum(((row["features"][name]-medians[name])/scales[name])**2 for name in FEATURES))
-        groups[key]={"count":len(records),"features":summaries,"spiral":exemplar["sequence"]}
+        groups[key]={"count":len(records),"features":summaries,"spiral":exemplar["display_sequence"]}
     return {"source":"UCI dataset 358; one median-near illustrative trace per group","groups":groups}
 
 
@@ -67,6 +67,7 @@ def parse_subjects(zip_path):
             ordered=[]
             for point in pts:
                 if not ordered or point[2]>ordered[-1][2]: ordered.append(point)
+            display_sequence=resample_path(ordered,256)
             pts=resample_time(ordered,50)
             dists=[]; speeds=[]; dts=[]; headings=[]
             for a,b in zip(pts,pts[1:]):
@@ -98,7 +99,7 @@ def parse_subjects(zip_path):
                       "pause_ratio":sum(1 for v in speeds if v<0.025)/max(1,len(speeds)),
                       "path_efficiency":endpoint/(path or 1.0),"turn_variability":rms(turns)}
             seq=resample_path(pts,32)
-            subjects.append({"name":Path(name).name,"label":label,"features":features,"sequence":seq})
+            subjects.append({"name":Path(name).name,"label":label,"features":features,"sequence":seq,"display_sequence":display_sequence})
     return subjects
 
 

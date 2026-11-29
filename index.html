@@ -76,7 +76,7 @@
           <div class="about-intro"><p class="eyebrow muted">PROJECT REFERENCE</p><h1>About <em>SMART TOUCH</em></h1><p class="hero-copy">A mobile touchscreen prototype for observing hand movement through a guided spiral task.</p></div>
           <div class="about-grid">
             <article class="about-card"><span class="mini-label">PROJECT AIM</span><h2>Make a research spiral task easier to access.</h2><p>SMART TOUCH uses a phone or tablet screen for a guided spiral trace. It records touch timing and position, then summarizes movement features such as duration, path length and speed variation for comparison with the research model.</p></article>
-            <article class="about-card about-model"><span class="mini-label">WHAT THE MODEL PREDICTS</span><h2>Similarity to a research cohort.</h2><p>For spiral traces, five models—Logistic Regression, Random Forest, SVM, CNN and LSTM—are averaged into an experimental estimate of whether a trace resembles the Parkinson’s or healthy-control examples in the training dataset.</p><p class="about-caution">This is not a diagnosis or a general motor-coordination score. Held-out specificity was only 33.3%, and the model has not been validated on phone touchscreens.</p></article>
+            <article class="about-card about-model"><span class="mini-label">WHAT THE MODEL PREDICTS</span><h2>Similarity to a research cohort.</h2><p>The Python server loads Logistic Regression, Random Forest, SVM, CNN and LSTM from the trained <code>smart_touch_models.pkl</code> bundle. Their outputs are averaged into an experimental estimate of whether a trace resembles the Parkinson’s or healthy-control examples in the training dataset.</p><p class="about-caution">This is not a diagnosis or a general motor-coordination score. The small study achieved only 33.3% held-out specificity, and the model has not been validated on phone touchscreens.</p></article>
             <article class="about-card"><span class="mini-label">DATA & EVALUATION</span><h2>Small research sample. Clear limits.</h2><p>Training uses static spiral traces from 40 graphics-tablet participants: 25 with Parkinson’s disease and 15 healthy controls. Results use five-fold participant-level cross-validation. The sample is too small to establish clinical performance.</p><a href="training_report.md" target="_blank" rel="noreferrer" class="about-link">Read model evaluation ↗</a></article>
             <article class="about-card guide-card"><span class="mini-label">PROJECT GUIDE</span><h2 id="guide-name">Dr. S. Mohammed Imran</h2><p>Faculty project guide</p></article>
           </div>
@@ -84,7 +84,6 @@
         </section>
       </main>
     </div>
-    <script src="model-data.js?v=20261129b"></script>
-    <script src="app.js?v=20261129b"></script>
+    <script src="app.js?v=pickle-20261129"></script>
   </body>
 </html>

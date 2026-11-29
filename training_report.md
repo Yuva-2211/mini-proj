@@ -14,6 +14,7 @@ Evaluation: stratified 5-fold participant-level cross-validation. Every particip
 | 1D CNN | 100.0% | 0.0% | 76.9% | 62.5% | 40 |
 | LSTM | 100.0% | 0.0% | 76.9% | 62.5% | 40 |
 | Mean-probability ensemble | 96.0% | 33.3% | 81.4% | 72.5% | 40 |
+Selected by raw accuracy: **ensemble** (72.5%). Majority-class baseline: 62.5% (25 of 40 participants).
 
 ## Limits
 
@@ -27,6 +28,6 @@ Evaluation: stratified 5-fold participant-level cross-validation. Every particip
 
 ## Reproduce
 
-`python3 train_models.py --dataset '/path/to/improved+spiral+test+using+digitized+graphics+tablet+for+monitoring+parkinson+s+disease.zip' --output model.json --report training_report.md`
+`python3 train_models.py --dataset '/path/to/improved+spiral+test+using+digitized+graphics+tablet+for+monitoring+parkinson+s+disease.zip' --pickle-output smart_touch_models.pkl --report training_report.md`
 
 Citation: Kursun, O. (2013). *Improved Spiral Test Using Digitized Graphics Tablet for Monitoring Parkinson’s Disease*. UCI Machine Learning Repository. DOI: 10.24432/C5HW3N. CC BY 4.0.

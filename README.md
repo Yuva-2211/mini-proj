@@ -10,11 +10,11 @@ From this folder, start the local app and database server:
 python3 server.py
 ```
 
-Then open `http://127.0.0.1:8001` in a browser. The server creates `smart_touch.db` automatically using Python's built-in SQLite support and listens only on this device. The trained model is bundled in `model-data.js`; `model.json` and the evaluation report are also kept separately for inspection and retraining. Opening `index.html` directly still works with browser-local storage, but SQLite saving requires the local server.
+Then open `http://127.0.0.1:8001` in a browser. The server creates `smart_touch.db` automatically using Python's built-in SQLite support and listens only on this device. It loads the trained models from `smart_touch_models.pkl`; predictions run in Python through `/api/predict`. The app must be opened through `server.py` for model predictions.
 
 ## Deploy on Render
 
-Push this folder to a GitHub repository, then create a Render Blueprint from that repository. Render reads `render.yaml`, starts `server.py` on its assigned port, and checks `/healthz`; startup stops if any of the five trained models is missing. The deployed app runs all five models in the browser from `model-data.js`.
+Push this folder to a GitHub repository, then create a Render Blueprint from that repository. Render reads `render.yaml`, starts `server.py` on its assigned port, and checks `/healthz`; startup stops if the pickle file is missing or does not contain all five models. The deployed app asks the Python server to calculate each prediction from `smart_touch_models.pkl`.
 
 Render mode keeps session summaries in each visitor's browser and disables the shared SQLite API, so one visitor cannot read or replace another visitor's history. Local runs continue to use SQLite. Render's filesystem is ephemeral by default, so a server-side SQLite database would need persistent storage to survive redeploys.
 
@@ -26,18 +26,20 @@ In local app mode, session summaries are stored in `smart_touch.db`. Touch coord
 
 ## Training data and models
 
-`model.json` was trained from the ZIP archive supplied for this project: the UCI Machine Learning Repository's *Improved Spiral Test Using Digitized Graphics Tablet for Monitoring Parkinson's Disease* (dataset 358, DOI `10.24432/C5HW3N`, CC BY 4.0). The trainer uses static spiral records (test ID 0), one record per participant: 15 healthy controls and 25 people with Parkinson's disease.
+`smart_touch_models.pkl` is written from the ZIP archive supplied for this project: the UCI Machine Learning Repository's *Improved Spiral Test Using Digitized Graphics Tablet for Monitoring Parkinson's Disease* (dataset 358, DOI `10.24432/C5HW3N`, CC BY 4.0). It is a Python pickle bundle containing trained parameters for Logistic Regression, Random Forest, SVM, CNN, and LSTM, along with preprocessing and evaluation metadata. The trainer uses static spiral records (test ID 0), one record per participant: 15 healthy controls and 25 people with Parkinson's disease. JSON and JavaScript model exports are not used by the app.
 
-The trainer evaluates Logistic Regression, Random Forest, an RBF-feature SVM, a 1D CNN, and an LSTM, then stores a mean-probability ensemble for the prototype. It writes both `model.json` and the browser-loadable `model-data.js`. It normalizes drawing coordinates and resamples time features to 50 Hz to reduce the effect of different point-sampling intervals. The evaluation in `training_report.md` uses stratified five-fold participant-level cross-validation. The report contains the measured results from this dataset; no example metrics were copied from a reference table.
+The trainer evaluates Logistic Regression, Random Forest, an RBF-feature SVM, a 1D CNN, and an LSTM, then stores a mean-probability ensemble in the pickle. It normalizes drawing coordinates and resamples time features to 50 Hz to reduce the effect of different point-sampling intervals. The evaluation in `training_report.md` uses stratified five-fold participant-level cross-validation. The report contains the measured results from this dataset; no example metrics were copied from a reference table.
 
 The measured ensemble specificity was only 33.3%; both CNN and LSTM had 0% specificity in held-out folds. The app therefore labels its model output as an experimental cohort comparison and warns against interpreting it as personal risk. These results are not suitable for screening or medical use.
+
+The highest cross-validation accuracy in the current run is the five-model ensemble at 72.5%; the highest single model is Logistic Regression at 70.0%. The ensemble specificity is only 33.3%, so the accuracy alone is misleading and is not evidence of clinical performance.
 
 To retrain with the original archive:
 
 ```sh
 python3 train_models.py \
   --dataset "/path/to/improved+spiral+test+using+digitized+graphics+tablet+for+monitoring+parkinson+s+disease.zip" \
-  --output model.json \
+  --pickle-output smart_touch_models.pkl \
   --report training_report.md
 ```
 

@@ -1,29 +1,83 @@
 #!/usr/bin/env python3
 """Serve SMART TOUCH locally and store session summaries in SQLite."""
 import json
+import math
 import os
+import pickle
 import sqlite3
 from contextlib import contextmanager
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 import uuid
+from train_models import model_predictions
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("SMART_TOUCH_DB_PATH", str(ROOT / "smart_touch.db")))
+MODEL_PATH = Path(os.environ.get("SMART_TOUCH_MODEL_PATH", str(ROOT / "smart_touch_models.pkl")))
 SQLITE_ENABLED = os.environ.get("SMART_TOUCH_ENABLE_SQLITE", "true").lower() == "true"
 MAX_BODY_BYTES = 2 * 1024 * 1024
 MODEL_KEYS = ("logistic", "forest", "svm", "cnn", "lstm")
+MODEL_ARTIFACT = None
 
 
-def load_model_keys():
-    path = ROOT / "model-data.js"
-    source = path.read_text(encoding="utf-8")
-    artifact = json.loads(source.split("=", 1)[1].strip().rstrip(";"))
+def load_model_artifact():
+    with MODEL_PATH.open("rb") as model_file:
+        artifact = pickle.load(model_file)
+    if artifact.get("format") != "smart-touch-pickle-v1":
+        raise RuntimeError("The SMART TOUCH pickle has an unsupported format.")
     available = [key for key in MODEL_KEYS if key in artifact.get("models", {})]
     if available != list(MODEL_KEYS):
         raise RuntimeError(f"Trained model bundle is missing: {set(MODEL_KEYS) - set(available)}")
-    return available
+    return artifact
+
+
+def model_info():
+    artifact = MODEL_ARTIFACT
+    return {key: artifact[key] for key in (
+        "task", "positive_class", "negative_class", "dataset", "features",
+        "cohort_reference", "ensemble_models", "best_model", "evaluation")
+        if key in artifact}
+
+
+def predict_payload(payload):
+    artifact = MODEL_ARTIFACT
+    if not isinstance(payload, dict):
+        raise ValueError("Prediction input must be a JSON object.")
+    features = payload.get("features")
+    sequence = payload.get("sequence")
+    if not isinstance(features, dict) or not isinstance(sequence, list) or len(sequence) != 32:
+        raise ValueError("Prediction needs movement features and a 32-point spiral sequence.")
+    x = []
+    for index, name in enumerate(artifact["features"]):
+        value = float(features.get(name, 0))
+        if not math.isfinite(value):
+            raise ValueError("Movement features must be finite numbers.")
+        x.append((value - artifact["standardization"]["mean"][index]) /
+                 artifact["standardization"]["scale"][index])
+    seq = []
+    for row in sequence:
+        if not isinstance(row, list) or len(row) != 2:
+            raise ValueError("Each sequence point must contain x and y coordinates.")
+        point = [float(value) for value in row]
+        if not all(math.isfinite(value) for value in point):
+            raise ValueError("Sequence coordinates must be finite numbers.")
+        seq.append(point)
+    scores = model_predictions(artifact["models"], x, seq)
+    selected = artifact["best_model"]["name"]
+    if selected == "ensemble":
+        probability = sum(scores.values()) / len(scores)
+    else:
+        probability = scores[selected]
+    return {
+        "probability": probability,
+        "count": len(scores),
+        "model_scores": scores,
+        "model_source": "smart_touch_models.pkl",
+        "best_model": selected,
+        "cross_validation_accuracy": artifact["best_model"]["accuracy"],
+        "specificity": artifact["evaluation"]["metrics"][selected]["specificity"],
+    }
 
 
 def connect_db():
@@ -78,7 +132,10 @@ class SmartTouchHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if urlparse(self.path).path == "/healthz":
-            return self.send_json(200, {"ok": True, "models": MODEL_KEYS})
+            return self.send_json(200, {"ok": True, "models": MODEL_KEYS,
+                                        "best_model": MODEL_ARTIFACT["best_model"]})
+        if urlparse(self.path).path == "/api/model-info":
+            return self.send_json(200, model_info())
         if urlparse(self.path).path == "/api/sessions":
             if not SQLITE_ENABLED:
                 return self.send_json(404, {"error": "Server-side session storage is disabled."})
@@ -137,9 +194,21 @@ class SmartTouchHandler(SimpleHTTPRequestHandler):
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             return self.send_json(400, {"error": f"Invalid session data: {error}"})
 
+    def do_POST(self):
+        if urlparse(self.path).path != "/api/predict":
+            return self.send_error(404)
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > MAX_BODY_BYTES:
+                return self.send_json(413, {"error": "Prediction input is missing or too large."})
+            payload = json.loads(self.rfile.read(length))
+            return self.send_json(200, predict_payload(payload))
+        except (ValueError, TypeError, KeyError, json.JSONDecodeError) as error:
+            return self.send_json(400, {"error": f"Invalid prediction input: {error}"})
+
 
 if __name__ == "__main__":
-    load_model_keys()
+    MODEL_ARTIFACT = load_model_artifact()
     if SQLITE_ENABLED:
         initialize_db()
     host = os.environ.get("HOST", "127.0.0.1")

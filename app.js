@@ -117,19 +117,12 @@ function resampleSequence(){
   const total=lengths.at(-1)||1,out=[];let j=1;
   for(let k=0;k<32;k++){const target=total*k/31;while(j<lengths.length-1&&lengths[j]<target)j++;const den=lengths[j]-lengths[j-1]||1,f=(target-lengths[j-1])/den;out.push([p[j-1].x+(p[j].x-p[j-1].x)*f,p[j-1].y+(p[j].y-p[j-1].y)*f]);}return out;
 }
-function standardize(x,stats){return x.map((v,i)=>(v-(stats.mean?.[i]||0))/(stats.scale?.[i]||1));}
-function logisticProb(x,m){const z=m.bias+x.reduce((s,v,i)=>s+v*m.weights[i],0);return 1/(1+Math.exp(-Math.max(-35,Math.min(35,z))));}
-function treeProb(x,n){if(n.leaf!==undefined)return n.leaf;return treeProb(x,x[n.feature]<=n.threshold?n.left:n.right);}
-function svmProb(x,m){const phi=m.centers.map(c=>Math.exp(-m.gamma*c.reduce((s,v,i)=>s+(v-x[i])**2,0)));return logisticProb(phi,m);}
-function cnnProb(seq,m){if(!m)return null;const pooled=m.filters.map(f=>{const vals=[];for(let t=0;t<seq.length-2;t++){let z=f.bias;for(let k=0;k<3;k++)for(let c=0;c<2;c++)z+=seq[t+k][c]*f.kernel[k][c];vals.push(Math.max(0,z));}return mean(vals)});return logisticProb(pooled,m.head);}
-function lstmProb(seq,m){if(!m)return null;const H=m.hidden,input=m.input;let h=Array(H).fill(0),c=Array(H).fill(0),sum=Array(H).fill(0);
-  for(const x of seq){const gates={};for(const g of ['i','f','o','g']){gates[g]=[];for(let j=0;j<H;j++){let z=m.bias[g][j];for(let d=0;d<input;d++)z+=x[d]*m.wx[g][d][j];for(let d=0;d<H;d++)z+=h[d]*m.wh[g][d][j];gates[g][j]=g==='g'?Math.tanh(z):1/(1+Math.exp(-Math.max(-30,Math.min(30,z))));}}
-    const nc=c.map((v,j)=>gates.f[j]*v+gates.i[j]*gates.g[j]);h=nc.map((v,j)=>gates.o[j]*Math.tanh(v));c=nc;h.forEach((v,j)=>sum[j]+=v);}
-  return logisticProb(sum.map(v=>v/seq.length),m.head);
-}
-function predict(features,seq){if(!model||!model.models)return null;const x=standardize(model.features.map(k=>features[k]||0),model.standardization),scores={};const m=model.models;
-  if(m.logistic)scores.logistic=logisticProb(x,m.logistic);if(m.forest)scores.forest=mean(m.forest.map(t=>treeProb(x,t)));if(m.svm)scores.svm=svmProb(x,m.svm);if(seq?.length){if(m.cnn)scores.cnn=cnnProb(seq,m.cnn);if(m.lstm)scores.lstm=lstmProb(seq,m.lstm);}
-  const individual=Object.values(scores);return individual.length?{probability:mean(individual),count:individual.length,individual,model_scores:scores}:null;
+async function predict(features,sequence){
+  if(!model)return null;
+  try{
+    const response=await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({features,sequence})});
+    return response.ok?await response.json():null;
+  }catch{return null;}
 }
 const FEATURE_LABELS={duration_sec:'Duration',path_length_norm:'Path length',mean_speed:'Mean speed',speed_cv:'Speed variation',accel_rms:'Acceleration variation',jerk_rms:'Jerk variation',pause_ratio:'Pauses',path_efficiency:'Path efficiency',turn_variability:'Turn variation'};
 function checkReferenceRange(features){
@@ -154,26 +147,18 @@ async function initializeSessionDatabase(){
     else if(cached.length){pendingSessionList=cached;persistSessions(cached);}
   }catch{databaseReady=false;}
 }
-function backfillSavedPredictions(){
-  if(!model)return;
-  const sessions=loadSessions();let changed=false;
-  for(const s of sessions){
-    if(!s.prediction&&s.task==='Follow the spiral'&&s.features?.point_count>20){
-      const estimate=predict(s.features,null);
-      if(estimate){s.prediction=estimate;changed=true;}
-    }
-  }
-  if(changed)saveSessions(sessions);
-}
-function showResults(){
+async function showResults(){
+  const resultButton=document.querySelector('#begin-button');
+  resultButton.disabled=true;resultButton.textContent='Loading research model…';
   const f=getFeatures(),seq=resampleSequence(),elapsed=started?Math.max(1,(performance.now()-startTime)/1000):0;
   const spiralLike=isSpiralLike(points),rangeCheck=f?checkReferenceRange(f):{available:false,outside:[],inRange:false};
   const quality=f&&f.point_count>20&&spiralLike&&rangeCheck.inRange?'Good data':'Limited data';
   const result={date:new Date().toISOString(),task:task.name,hand,duration:elapsed,features:f||{},quality,spiralLike,rangeCheck};
   // Keep prediction separate from the data-quality label. A short but valid
   // spiral can still be scored by the trained model, with its limitation shown.
-  if(task.id==='spiral'&&f&&f.point_count>20&&spiralLike&&rangeCheck.inRange)result.prediction=predict(f,seq);
+  if(task.id==='spiral'&&f&&f.point_count>20&&spiralLike&&rangeCheck.inRange)result.prediction=await predict(f,seq);
   const sessions=loadSessions();sessions.unshift(result);saveSessions(sessions.slice(0,100));renderResult(result,points);setView('result');
+  resultButton.disabled=false;
 }
 function featureValue(key,value){return key==='pause_ratio'?`${(value*100).toFixed(1)}%`:key==='duration_sec'?`${value.toFixed(1)} s`:Number(value).toFixed(2);}
 function traceSvg(input,color,label){
@@ -220,7 +205,7 @@ function renderResult(r,tracePoints=[]){
   spiralLink.hidden=!!r.prediction||(r.spiralLike!==false&&enoughPoints&&!outsideRange);
   if(!spiralLink.hidden)spiralLink.textContent=r.spiralLike===false?'Try the spiral again →':enoughPoints?'Try a steadier spiral →':'Draw a longer spiral →';
   const pred=r.prediction;
-  if(pred){const p=Math.round(pred.probability*100);document.querySelector('#model-title').textContent=p>=50?'Closer to Parkinson’s cohort':'Closer to healthy-control cohort';document.querySelector('#model-label').textContent=`Parkinson’s-cohort model score · ${pred.count} models`;document.querySelector('#model-percent').textContent=`${p}%`;document.querySelector('#model-bar').style.width=`${p}%`;document.querySelector('#model-disclaimer').textContent=pred.count===5?`The score is the mean output for the Parkinson’s class; below 50% selects the other dataset group. It is an uncalibrated cohort comparison, not a personal health risk or diagnosis. Held-out specificity was only 33%, and the model is not validated on phone touchscreens.`:`This feature-only estimate uses ${pred.count} models because the saved record has no full trajectory. It is an uncalibrated research-cohort comparison, not a personal health risk or diagnosis, and is not validated on phone touchscreens.`;
+  if(pred){const p=Math.round(pred.probability*100);document.querySelector('#model-title').textContent=p>=50?'Closer to Parkinson’s cohort':'Closer to healthy-control cohort';document.querySelector('#model-label').textContent=`Python pickle · ${pred.count} models · ${Math.round(pred.cross_validation_accuracy*100)}% CV accuracy`;document.querySelector('#model-percent').textContent=`${p}%`;document.querySelector('#model-bar').style.width=`${p}%`;document.querySelector('#model-disclaimer').textContent=pred.count===5?`The score is the mean output for the Parkinson’s class from the five models loaded by the Python server. It is an uncalibrated cohort comparison, not a personal health risk or diagnosis. Held-out specificity was only 33%, and the model is not validated on phone touchscreens.`:`This feature-only estimate uses ${pred.count} models because the saved record has no full trajectory. It is an uncalibrated research-cohort comparison, not a personal health risk or diagnosis, and is not validated on phone touchscreens.`;
   }else{
     const isSpiral=r.task==='Follow the spiral',validShape=r.spiralLike!==false,enough=(r.features?.point_count||0)>20,outside=(r.rangeCheck?.outside||[]);
     let title='Spiral trace needed',label='This result is from a different task',copy='This activity is not supported by the spiral research model.';
@@ -231,7 +216,7 @@ function renderResult(r,tracePoints=[]){
     document.querySelector('#model-title').textContent=title;document.querySelector('#model-label').textContent=label;document.querySelector('#model-percent').textContent='—';document.querySelector('#model-bar').style.width='0%';document.querySelector('#model-disclaimer').textContent=copy;
   }
 }
-function renderHistory(){backfillSavedPredictions();const list=loadSessions();const target=document.querySelector('#history-list');target.innerHTML=list.map(s=>`<div class="history-row"><div><strong>${escapeHtml(s.task)}</strong><small>${new Date(s.date).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} · ${s.hand} hand · ${s.quality}</small></div><span class="history-score">${s.prediction?`${s.prediction.probability>=.5?'Parkinson’s-cohort-like':'Healthy-control-like'} · ${Math.round(s.prediction.probability*100)}% · ${s.prediction.count}-model`:'Movement sample'}</span></div>`).join('');document.querySelector('#empty-state').classList.toggle('show',list.length===0);}
+function renderHistory(){const list=loadSessions();const target=document.querySelector('#history-list');target.innerHTML=list.map(s=>`<div class="history-row"><div><strong>${escapeHtml(s.task)}</strong><small>${new Date(s.date).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} · ${s.hand} hand · ${s.quality}</small></div><span class="history-score">${s.prediction?.model_source?`${s.prediction.probability>=.5?'Parkinson’s-cohort-like':'Healthy-control-like'} · ${Math.round(s.prediction.probability*100)}% · ${s.prediction.count}-model`:'Movement sample'}</span></div>`).join('');document.querySelector('#empty-state').classList.toggle('show',list.length===0);}
 function renderModelPerformance(){
   const results=model?.evaluation?.metrics;if(!results)return;
   const labels={logistic:'Logistic Regression',forest:'Random Forest',svm:'SVM',cnn:'CNN',lstm:'LSTM',ensemble:'Ensemble'};
@@ -255,12 +240,6 @@ document.querySelector('#history-start').addEventListener('click',()=>setView('h
 document.querySelector('#save-note').addEventListener('click',e=>{e.currentTarget.textContent='Saved locally ✓';});
 document.querySelector('#begin-button').textContent='Begin activity →';
 window.addEventListener('resize',()=>{if(viewName==='activity')resizeCanvas();});
-function useModel(m){if(m?.models&&Array.isArray(m.features)){model=m;renderModelPerformance();backfillSavedPredictions();return true;}return false;}
-if(!useModel(window.SMART_TOUCH_MODEL)){
-  // A script fallback supports file:// launches where fetch(model.json) is blocked.
-  const script=document.createElement('script');script.src=`model-data.js?reload=${Date.now()}`;
-  script.onload=()=>{if(!useModel(window.SMART_TOUCH_MODEL))fetch('model.json').then(r=>r.ok?r.json():null).then(useModel).catch(()=>{});};
-  script.onerror=()=>fetch('model.json').then(r=>r.ok?r.json():null).then(useModel).catch(()=>{});
-  document.head.appendChild(script);
-}
+async function initializeModelInfo(){try{const response=await fetch('/api/model-info');if(!response.ok)throw new Error('Pickle model is unavailable');model=await response.json();renderModelPerformance();}catch{model=null;}}
+initializeModelInfo();
 initializeSessionDatabase();
